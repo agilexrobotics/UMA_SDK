@@ -1,16 +1,14 @@
 <?xml version="1.0"?>
 <package format="3">
   <name>tego_sdk</name>
-  <version>0.0.0</version>
+  <version>1.0.0</version>
   <description>Standalone C++ SDK for the tego controller communication protocol.</description>
   <maintainer email="you@example.com">Your Name</maintainer>
   <license>Apache-2.0</license>
 
-  <buildtool_depend>ament_cmake</buildtool_depend>
-
   <depend>libpthread-stubs0-dev</depend>
 
   <export>
-    <build_type>ament_cmake</build_type>
+    <build_type>cmake</build_type>
   </export>
 </package>
