@@ -23,10 +23,9 @@ tego_sdk/
 
 ## 构建 C++ SDK
 
-C++ package 不是独立的纯 CMake 工程，构建前请 source ROS 环境：
+C++ 是普通 CMake package,可以直接用 colcon 构建:
 
 ```bash
-source /opt/ros/humble/setup.bash
 cd /path/to/tego_sdk
 colcon build --base-paths c++ --symlink-install
 source install/setup.bash
@@ -80,19 +79,16 @@ int main() {
 
 主要数据类型位于 `c++/include/tego_sdk/types.hpp`：`TegoState`、`MtStatusMessage`、`MtSensorState` 和各类控制命令类型。
 
-## Python SDK
+## 构建 Python SDK
 
-Python SDK 不依赖 ROS 2，不包含 teleop、MoveIt、上位机或特定机械臂适配逻辑。
-
-安装和测试：
+推荐在 conda `tego` 环境或 venv 中安装（系统 Python 无写权限时会报 `Permission denied`）：
 
 ```bash
 cd python
-python3 -m pip install -e '.[dev]'
-python3 -m pytest -q
+python -m pip install -e '.[dev]'      # 已激活 tego 虚拟环境时
 ```
 
-使用示例：
+## Python 快速使用
 
 ```python
 from tego_sdk import MtResetCmd, ResetMode, TegoBase
