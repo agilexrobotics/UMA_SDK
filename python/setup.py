@@ -8,7 +8,7 @@ README = ROOT / "README.md"
 
 setup(
     name="tego-sdk",
-    version="1.0.0",
+    version="0.1.0",
     description="Pure Python CAN SDK for the Tego controller",
     long_description=README.read_text(encoding="utf-8") if README.is_file() else "",
     long_description_content_type="text/markdown",

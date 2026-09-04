@@ -1,9 +1,9 @@
 <?xml version="1.0"?>
 <package format="3">
   <name>tego_sdk</name>
-  <version>1.0.0</version>
+  <version>0.1.0</version>
   <description>Standalone C++ SDK for the tego controller communication protocol.</description>
-  <maintainer email="you@example.com">Your Name</maintainer>
+  <maintainer email="agilex@agilex.ai">AgileX Robotics</maintainer>
   <license>Apache-2.0</license>
 
   <depend>libpthread-stubs0-dev</depend>
