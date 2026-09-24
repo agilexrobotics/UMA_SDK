@@ -19,7 +19,7 @@
 #include <cstring>
 #include <cassert>
 
-namespace tegocore
+namespace umacore
 {
 
 /**
@@ -66,4 +66,4 @@ struct MsgBuffer
         return len - pos;
     }
 };
-} // namespace tegocore
+} // namespace umacore

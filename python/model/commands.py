@@ -59,8 +59,8 @@ class EncoderMode(IntEnum):
 
 
 @dataclass
-class TegoControlCmd:
-    """Encoder / Tego control fields (C ``union`` simplified). Wire encoding is not in the C SDK; use :meth:`tego_sdk.TegoBase.send_raw` if needed."""
+class UmaControlCmd:
+    """Encoder / Uma control fields (C ``union`` simplified). Wire encoding is not in the C SDK; use :meth:`uma_sdk.UmaBase.send_raw` if needed."""
 
     len: int = 0
     encoder_id: int = 0

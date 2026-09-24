@@ -21,7 +21,7 @@
 #include <sstream>
 #include <system_error>
 
-namespace tegocore
+namespace umacore
 {
 class DeviceError : public std::runtime_error
 {
@@ -54,6 +54,6 @@ class DeviceError : public std::runtime_error
         return err.what();
     }
 };
-} // namespace tegocore
+} // namespace umacore
 
 #endif /* DEVICE_ERROR_HPP */

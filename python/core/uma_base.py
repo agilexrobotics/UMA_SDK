@@ -1,4 +1,4 @@
-"""High-level Tego client."""
+"""High-level Uma client."""
 
 from __future__ import annotations
 
@@ -10,13 +10,13 @@ from typing import Any, Optional
 import can
 
 from model.commands import (
-    TegoControlCmd,
+    UmaControlCmd,
     HandleLightControlCmd,
     HandleMotorControlCmd,
     MtResetCmd,
 )
-from model.state import TegoState
-from model.update import update_tego_state
+from model.state import UmaState
+from model.update import update_uma_state
 from protocol.codec import (
     encode_handle_light_control,
     encode_handle_motor_control,
@@ -25,7 +25,7 @@ from protocol.codec import (
 from protocol.parser import decode_status_from_can
 
 
-class TegoBase:
+class UmaBase:
     """SocketCAN client with a periodic command thread and merged RX state."""
 
     def __init__(self) -> None:
@@ -35,23 +35,23 @@ class TegoBase:
         self._cmd_thread_started = False
         self._stop = threading.Event()
 
-        self._tego_state = TegoState()
+        self._uma_state = UmaState()
         self._state_lock = threading.Lock()
 
         self._reset_cmd_mutex = threading.Lock()
         self._handle_motor_mutex = threading.Lock()
         self._handle_light_mutex = threading.Lock()
-        self._tego_ctrl_mutex = threading.Lock()
+        self._uma_ctrl_mutex = threading.Lock()
 
         self._current_reset_cmd: Optional[MtResetCmd] = None
         self._current_handle_motor: Optional[HandleMotorControlCmd] = None
         self._current_handle_light: Optional[HandleLightControlCmd] = None
-        self._current_tego_ctrl: Optional[TegoControlCmd] = None
+        self._current_uma_ctrl: Optional[UmaControlCmd] = None
 
         self._reset_ctrl_requested = False
         self._handle_motor_requested = False
         self._handle_light_requested = False
-        self._tego_ctrl_requested = False
+        self._uma_ctrl_requested = False
 
         self._cmd_thread_period_ms = 10
         self._can_connected = False
@@ -119,34 +119,34 @@ class TegoBase:
             self._current_handle_light = cmd
             self._handle_light_requested = True
 
-    def set_tego_control_command(self, cmd: TegoControlCmd) -> None:
-        """Store encoder/Tego command for future TX (wire encoding not in C SDK; use :meth:`send_raw`)."""
-        with self._tego_ctrl_mutex:
-            self._current_tego_ctrl = cmd
-            self._tego_ctrl_requested = True
+    def set_uma_control_command(self, cmd: UmaControlCmd) -> None:
+        """Store encoder/Uma command for future TX (wire encoding not in C SDK; use :meth:`send_raw`)."""
+        with self._uma_ctrl_mutex:
+            self._current_uma_ctrl = cmd
+            self._uma_ctrl_requested = True
 
-    def set_change_encoder_id_command(self, cmd: TegoControlCmd) -> None:
-        self.set_tego_control_command(cmd)
+    def set_change_encoder_id_command(self, cmd: UmaControlCmd) -> None:
+        self.set_uma_control_command(cmd)
 
-    def set_encoder_baud_rate_command(self, cmd: TegoControlCmd) -> None:
-        self.set_tego_control_command(cmd)
+    def set_encoder_baud_rate_command(self, cmd: UmaControlCmd) -> None:
+        self.set_uma_control_command(cmd)
 
-    def set_encoder_mode_command(self, cmd: TegoControlCmd) -> None:
-        self.set_tego_control_command(cmd)
+    def set_encoder_mode_command(self, cmd: UmaControlCmd) -> None:
+        self.set_uma_control_command(cmd)
 
-    def set_encoder_return_time_command(self, cmd: TegoControlCmd) -> None:
-        self.set_tego_control_command(cmd)
+    def set_encoder_return_time_command(self, cmd: UmaControlCmd) -> None:
+        self.set_uma_control_command(cmd)
 
-    def set_encoder_zero_command(self, cmd: TegoControlCmd) -> None:
-        self.set_tego_control_command(cmd)
+    def set_encoder_zero_command(self, cmd: UmaControlCmd) -> None:
+        self.set_uma_control_command(cmd)
 
     def is_connected(self) -> bool:
         """Return whether the CAN transport is currently connected."""
         return self._can_connected
 
-    def get_tego_state(self) -> TegoState:
+    def get_uma_state(self) -> UmaState:
         with self._state_lock:
-            return copy.deepcopy(self._tego_state)
+            return copy.deepcopy(self._uma_state)
 
     def send_raw(self, arbitration_id: int, data: bytes, *, is_extended_id: bool = False) -> None:
         """Send a single CAN frame (for encoder commands or experiments)."""
@@ -174,7 +174,7 @@ class TegoBase:
         if self._cmd_thread_started:
             return
         self._stop.clear()
-        self._cmd_thread = threading.Thread(target=self._control_loop, name="tego-cmd-loop", daemon=True)
+        self._cmd_thread = threading.Thread(target=self._control_loop, name="uma-cmd-loop", daemon=True)
         self._cmd_thread.start()
         self._cmd_thread_started = True
 
@@ -185,7 +185,7 @@ class TegoBase:
         if status.msg_type.value == 0:
             return
         with self._state_lock:
-            update_tego_state(status, self._tego_state)
+            update_uma_state(status, self._uma_state)
 
     def _control_loop(self) -> None:
         while not self._stop.is_set():
@@ -243,17 +243,17 @@ class TegoBase:
             can.Message(arbitration_id=arb, data=payload, is_extended_id=False)
         )
 
-    def __enter__(self) -> TegoBase:
+    def __enter__(self) -> UmaBase:
         return self
 
     def __exit__(self, *args: object) -> None:
         self.disconnect()
 
     @classmethod
-    def open(cls, channel: str, **kwargs: Any) -> TegoBase:
+    def open(cls, channel: str, **kwargs: Any) -> UmaBase:
         """Connect and return an instance for use with ``with``."""
         inst = cls()
         inst.connect(channel, **kwargs)
         return inst
 
-TegoBase = TegoBase
+UmaBase = UmaBase

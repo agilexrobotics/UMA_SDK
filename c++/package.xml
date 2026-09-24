@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 <package format="3">
-  <name>tego_sdk</name>
+  <name>uma_sdk</name>
   <version>0.1.0</version>
-  <description>Standalone C++ SDK for the tego controller communication protocol.</description>
+  <description>Standalone C++ SDK for the uma controller communication protocol.</description>
   <maintainer email="agilex@agilex.ai">AgileX Robotics</maintainer>
   <license>Apache-2.0</license>
 

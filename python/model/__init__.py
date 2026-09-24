@@ -7,21 +7,21 @@ from .commands import (
     MotorMode,
     MtResetCmd,
     ResetMode,
-    TegoControlCmd,
+    UmaControlCmd,
 )
-from .state import TegoState
-from .update import update_tego_state
+from .state import UmaState
+from .update import update_uma_state
 
 __all__ = [
-    "TegoState",
-    "update_tego_state",
+    "UmaState",
+    "update_uma_state",
     "MtResetCmd",
     "ResetMode",
     "HandleMotorControlCmd",
     "MotorMode",
     "HandleLightControlCmd",
     "LightColorId",
-    "TegoControlCmd",
+    "UmaControlCmd",
     "BaudRate",
     "EncoderMode",
 ]

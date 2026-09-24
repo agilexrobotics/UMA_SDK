@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <iostream>
 
-namespace tegocore
+namespace umacore
 {
 union float32_union
 {
@@ -12,9 +12,9 @@ union float32_union
     float data;
 };
 
-struct TegoState
+struct UmaState
 {
-    // Tego sensor state
+    // Uma sensor state
     struct MtSensorState
     {
         double angle_deg = 0;
@@ -139,9 +139,9 @@ struct HandleLightControlCmd
     ColorId color_id;
 };
 
-struct TegoControlCmd
+struct UmaControlCmd
 {
-    TegoControlCmd() = default;
+    UmaControlCmd() = default;
     enum class BaudRate
     {
         BAUDRATE_100K = 0x04,
@@ -177,6 +177,6 @@ struct TegoControlCmd
     uint16_t encoder_return_time = 0;
 };
 
-} // namespace tegocore
+} // namespace umacore
 
 #endif /* TYPES_HPP */

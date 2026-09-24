@@ -9,25 +9,25 @@
 #include <memory>
 #include <atomic>
 
-#include "tego_sdk/async_io/async_can.hpp"
+#include "uma_sdk/async_io/async_can.hpp"
 
-#include "tego_sdk/protocol/protocol.h"
-#include "tego_sdk/protocol/can_parser.h"
+#include "uma_sdk/protocol/protocol.h"
+#include "uma_sdk/protocol/can_parser.h"
 
 
-#include "tego_sdk/types.hpp"
+#include "uma_sdk/types.hpp"
 
-namespace tegocore
+namespace umacore
 {
-class TegoBase
+class UmaBase
 {
 public:
-    TegoBase() = default;
-    ~TegoBase();
+    UmaBase() = default;
+    ~UmaBase();
 
     // do not allow copy
-    TegoBase(const TegoBase &tego) = delete;
-    TegoBase &operator=(const TegoBase &tego) = delete;
+    UmaBase(const UmaBase &uma) = delete;
+    UmaBase &operator=(const UmaBase &uma) = delete;
 
 public:
     // connect to roboot from CAN or serial
@@ -48,15 +48,15 @@ public:
     // set handle light
     void SetHandleLightCommand(HandleLightControlCmd cmd);
 
-    void SetTegoControlCommand(TegoControlCmd cmd);
-    void SetChangeEncoderIdCommand(TegoControlCmd& cmd);
-    void SetEncoderBaudRateCommand(TegoControlCmd& cmd);
-    void SetEncoderModeCommand(TegoControlCmd& cmd);
-    void SetEncoderReturnTimeCommand(TegoControlCmd& cmd);
-    void SetEncoderZeroCommand(TegoControlCmd& cmd);
+    void SetUmaControlCommand(UmaControlCmd cmd);
+    void SetChangeEncoderIdCommand(UmaControlCmd& cmd);
+    void SetEncoderBaudRateCommand(UmaControlCmd& cmd);
+    void SetEncoderModeCommand(UmaControlCmd& cmd);
+    void SetEncoderReturnTimeCommand(UmaControlCmd& cmd);
+    void SetEncoderZeroCommand(UmaControlCmd& cmd);
 
-    // get tego sensor state
-    TegoState GetTegoState();
+    // get uma sensor state
+    UmaState GetUmaState();
 
     bool IsConnected() const { return can_connected_.load(); }
 
@@ -69,13 +69,13 @@ private:
 
     // cmd/status update related variables
     std::thread cmd_thread_;
-    std::mutex tego_state_mutex_;
+    std::mutex uma_state_mutex_;
     std::mutex reset_cmd_mutex_;
-    std::mutex tego_control_mutex_;
+    std::mutex uma_control_mutex_;
     std::mutex handle_motor_control_mutex_;
     std::mutex handle_light_control_mutex_;
 
-    TegoState tego_state_;
+    UmaState uma_state_;
     MtResetCmd current_reset_cmd_;
     HandleMotorControlCmd current_handle_motor_ctrl_cmd_;
     HandleLightControlCmd current_handle_light_ctrl_cmd_;
@@ -105,9 +105,9 @@ private:
     void NewStatusMsgReceivedCallback(const MtStatusMessage &msg);
 
 public:
-    static void UpdateTegoState(const MtStatusMessage &status_msg, TegoState &state);
+    static void UpdateUmaState(const MtStatusMessage &status_msg, UmaState &state);
     static void addCount(int &count, int loop_len);
 };
-} // namespace tegocore
+} // namespace umacore
 
 #endif /* BASE_HPP */

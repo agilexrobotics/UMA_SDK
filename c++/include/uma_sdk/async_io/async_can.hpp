@@ -39,10 +39,10 @@
 #include "asio.hpp"
 #include "asio/posix/basic_stream_descriptor.hpp"
 
-// #include "tego_sdk/async_io/device_error.hpp"
-// #include "tego_sdk/async_io/msg_buffer.hpp"
+// #include "uma_sdk/async_io/device_error.hpp"
+// #include "uma_sdk/async_io/msg_buffer.hpp"
 
-namespace tegocore
+namespace umacore
 {
 using steady_clock = std::chrono::steady_clock;
 using lock_guard = std::lock_guard<std::recursive_mutex>;
@@ -126,6 +126,6 @@ private:
     void iostat_tx_add(std::size_t bytes);
     void iostat_rx_add(std::size_t bytes);
 };
-} // namespace tegocore
+} // namespace umacore
 
 #endif /* ASYNC_CAN_HPP */

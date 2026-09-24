@@ -1,4 +1,4 @@
-"""Aggregated Tego state (aligned with controller command types TegoState)."""
+"""Aggregated Uma state (aligned with controller command types UmaState)."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ def _reset_fb_list():
 
 
 @dataclass
-class TegoState:
+class UmaState:
     mt_sensor_states: list[MtSensorState] = field(default_factory=_sensor_list)
     reset_feedback_states: list[ResetFeedbackState] = field(default_factory=_reset_fb_list)
     handle_state: HandleState = field(default_factory=HandleState)

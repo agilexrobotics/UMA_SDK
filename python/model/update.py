@@ -1,4 +1,4 @@
-"""Apply decoded :class:`~tego_sdk.protocol.messages.StatusMessage` to :class:`TegoState` (aligned with TegoBase::UpdateTegoState)."""
+"""Apply decoded :class:`~uma_sdk.protocol.messages.StatusMessage` to :class:`UmaState` (aligned with UmaBase::UpdateUmaState)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from protocol.messages import MtStatusMsgType, StatusMessage
 
 if TYPE_CHECKING:
-    from .state import TegoState
+    from .state import UmaState
 
 
 def _add_count(count: int, loop_len: int) -> int:
@@ -29,7 +29,7 @@ def _u16_lo_hi(lo: int, hi: int) -> int:
     return (lo & 0xFF) | ((hi & 0xFF) << 8)
 
 
-def update_tego_state(status_msg: StatusMessage, state: TegoState) -> None:
+def update_uma_state(status_msg: StatusMessage, state: UmaState) -> None:
     """Update ``state`` in place from a decoded status message."""
     mt = status_msg.msg_type
 

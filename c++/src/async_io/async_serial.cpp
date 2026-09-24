@@ -26,14 +26,14 @@
 #include <cassert>
 #include <iostream>
 
-#include "tego_sdk/async_io/async_serial.hpp"
+#include "uma_sdk/async_io/async_serial.hpp"
 #include "asyncio_utils.hpp"
 
 #if defined(__linux__)
 #include <linux/serial.h>
 #endif
 
-using namespace tegocore;
+using namespace umacore;
 
 using asio::buffer;
 using asio::io_service;

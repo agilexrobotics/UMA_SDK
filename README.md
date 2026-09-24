@@ -1,11 +1,11 @@
-# tego_sdk
+# UMA_SDK
 
 [English](#english) | [中文](#中文)
 
-`tego_sdk` implements the six-axis teaching-handle CAN protocol with a C++
+`UMA_SDK` implements the six-axis teaching-handle CAN protocol with a C++
 SocketCAN SDK and a pure Python SDK. ROS 2 integration and arm teleoperation
 are provided by
-[`tego_control`](https://github.com/agilexrobotics/tego_control).
+[`UMA_Control`](https://github.com/agilexrobotics/UMA_Control).
 
 <a id="english"></a>
 ## English
@@ -14,12 +14,12 @@ are provided by
 <summary><strong>Requirements and SocketCAN</strong></summary>
 
 ```text
-tego_sdk/
+UMA_SDK/
 ├── c++/
-│   ├── include/tego_sdk/  # Public C++ headers
+│   ├── include/uma_sdk/  # Public C++ headers
 │   └── src/              # SocketCAN I/O and protocol implementation
 └── python/
-    ├── tego_sdk.py       # Public Python imports
+    ├── uma_sdk.py       # Public Python imports
     ├── core/             # Connection and command loop
     ├── model/            # State and command types
     └── protocol/         # CAN frame encoding / decoding
@@ -43,7 +43,7 @@ using it before changing its bitrate. The `baud_rate` argument to C++
 `Connect()` does not configure the system bitrate.
 
 For multiple USB-CAN adapters, use the discovery and naming scripts in
-[`tego_control`](https://github.com/agilexrobotics/tego_control). Do not run an
+[`UMA_Control`](https://github.com/agilexrobotics/UMA_Control). Do not run an
 SDK command example and a ROS bridge against the same handle simultaneously.
 
 </details>
@@ -52,12 +52,12 @@ SDK command example and a ROS bridge against the same handle simultaneously.
 <summary><strong>C++ SDK</strong></summary>
 
 ```bash
-cd /path/to/tego_sdk
+cd /path/to/UMA_SDK
 colcon build --base-paths c++ --symlink-install
 source install/setup.bash
 ```
 
-The C++ SDK is a plain CMake package. With `tego_control`, place both
+The C++ SDK is a plain CMake package. With `UMA_Control`, place both
 repositories under the workspace's `src/`, install its ROS dependencies, and
 build them together:
 
@@ -65,33 +65,33 @@ build them together:
 cd /path/to/workspace
 source /opt/ros/humble/setup.bash
 colcon build \
-  --base-paths src/tego_control src/tego_sdk \
+  --base-paths src/UMA_Control src/UMA_SDK \
   --symlink-install \
   --cmake-args -DPython3_EXECUTABLE=/usr/bin/python3 -DBUILD_TESTING=OFF
 source install/setup.bash
 ```
 
-Headers are installed under `include/tego_sdk/`; link the exported target in
+Headers are installed under `include/uma_sdk/`; link the exported target in
 your application's `CMakeLists.txt`:
 
 ```cmake
-find_package(tego_sdk CONFIG REQUIRED)
+find_package(uma_sdk CONFIG REQUIRED)
 add_executable(read_handle main.cpp)
-target_link_libraries(read_handle PRIVATE tego_sdk::tego_sdk)
+target_link_libraries(read_handle PRIVATE uma_sdk::uma_sdk)
 ```
 
 Minimal `main.cpp`:
 
 ```cpp
-#include <tego_sdk/base.hpp>
+#include <uma_sdk/base.hpp>
 
 int main() {
-    tegocore::TegoBase device;
+    umacore::UmaBase device;
     device.Connect("can0");
     if (!device.IsConnected()) {
         return 1;
     }
-    const auto state = device.GetTegoState();
+    const auto state = device.GetUmaState();
     (void)state;
     device.Disconnect();
     return 0;
@@ -99,7 +99,7 @@ int main() {
 ```
 
 `IsConnected()` reports the local CAN connection, not device readiness.
-`GetTegoState()` returns the latest snapshot; immediately after connecting,
+`GetUmaState()` returns the latest snapshot; immediately after connecting,
 fields may still hold their initial values. Poll the relevant receive counters
 (such as `mt_sensor_get`) before using a sensor reading.
 
@@ -112,19 +112,19 @@ Install in an activated Conda environment or venv. This is a pure Python
 implementation and does not require compiling the C++ SDK.
 
 ```bash
-cd /path/to/tego_sdk/python
+cd /path/to/UMA_SDK/python
 python -m pip install -e .
-python -c "import can, tego_sdk; print('Python SDK OK')"
+python -c "import can, uma_sdk; print('Python SDK OK')"
 ```
 
 ```python
 import time
-from tego_sdk import TegoBase
+from uma_sdk import UmaBase
 
-with TegoBase.open("can0") as device:
+with UmaBase.open("can0") as device:
     deadline = time.monotonic() + 1.0
     while time.monotonic() < deadline:
-        state = device.get_tego_state()
+        state = device.get_uma_state()
         if state.mt_sensor_get[0] > 0:
             print(state.mt_sensor_states[0].angle_deg)
             break
@@ -142,7 +142,7 @@ with TegoBase.open("can0") as device:
 | --- | --- | --- |
 | `Connect()` / `Disconnect()` | `connect()` / `disconnect()` | Open / close CAN and background threads |
 | `IsConnected()` | `is_connected()` | Local connection state |
-| `GetTegoState()` | `get_tego_state()` | Aggregated encoder, handle, IMU and button state |
+| `GetUmaState()` | `get_uma_state()` | Aggregated encoder, handle, IMU and button state |
 | `SetResetCommand()` | `set_reset_command()` | Encoder reset / calibration request |
 | `SetHandleMotorCommand()` | `set_handle_motor_command()` | Handle motor command |
 | `SetHandleLightCommand()` | `set_handle_light_command()` | Indicator light command |
@@ -150,7 +150,7 @@ with TegoBase.open("can0") as device:
 | `SetEncoder*Command()` | `set_encoder_*_command()` | Encoder bitrate, mode, return period and zero |
 
 Types and command fields are defined in
-[`types.hpp`](c++/include/tego_sdk/types.hpp),
+[`types.hpp`](c++/include/uma_sdk/types.hpp),
 [`model/state.py`](python/model/state.py) and
 [`model/commands.py`](python/model/commands.py). Match command values to the
 connected hardware; inspect feedback to confirm completion.
@@ -164,8 +164,8 @@ instead of `.` when you also need the optional pytest dependency.
 <details>
 <summary><strong>ROS 2 integration</strong></summary>
 
-This repository does not provide a ROS node. The `tego_ros` package in
-`tego_control` reads the SDK, publishes ROS 2 topics and services, and forwards
+This repository does not provide a ROS node. The `uma_ros` package in
+`UMA_Control` reads the SDK, publishes ROS 2 topics and services, and forwards
 teleoperation commands. Applications that only use ROS interfaces do not need
 to call this SDK directly. Choose `backend:=cpp` or `backend:=python` in its
 demo launches. The Python bridge needs this Python SDK installed in the same
@@ -180,12 +180,12 @@ environment as the bridge; the C++ bridge links the C++ library.
 <summary><strong>环境与 SocketCAN</strong></summary>
 
 ```text
-tego_sdk/
+UMA_SDK/
 ├── c++/
-│   ├── include/tego_sdk/  # C++ 公共头文件
+│   ├── include/uma_sdk/  # C++ 公共头文件
 │   └── src/              # SocketCAN 收发与协议实现
 └── python/
-    ├── tego_sdk.py       # Python 公共导入入口
+    ├── uma_sdk.py       # Python 公共导入入口
     ├── core/             # 连接与命令循环
     ├── model/            # 状态与命令类型
     └── protocol/         # CAN 帧编解码
@@ -208,7 +208,7 @@ ip -details link show can0
 C++ `Connect()` 的 `baud_rate` 参数不会替代系统的 SocketCAN bitrate 配置。
 
 多 USB-CAN 设备可使用
-[`tego_control`](https://github.com/agilexrobotics/tego_control) 的查找和命名脚本。
+[`UMA_Control`](https://github.com/agilexrobotics/UMA_Control) 的查找和命名脚本。
 不要对同一示教器同时运行 SDK 控制示例和 ROS bridge。
 
 </details>
@@ -217,51 +217,51 @@ C++ `Connect()` 的 `baud_rate` 参数不会替代系统的 SocketCAN bitrate �
 <summary><strong>C++ SDK</strong></summary>
 
 ```bash
-cd /path/to/tego_sdk
+cd /path/to/UMA_SDK
 colcon build --base-paths c++ --symlink-install
 source install/setup.bash
 ```
 
-C++ SDK 是普通 CMake package。集成 `tego_control` 时，将两个仓库放在工作空间
+C++ SDK 是普通 CMake package。集成 `UMA_Control` 时，将两个仓库放在工作空间
 的 `src/` 下，按其 README 安装 ROS 依赖，再统一构建：
 
 ```bash
 cd /path/to/workspace
 source /opt/ros/humble/setup.bash
 colcon build \
-  --base-paths src/tego_control src/tego_sdk \
+  --base-paths src/UMA_Control src/UMA_SDK \
   --symlink-install \
   --cmake-args -DPython3_EXECUTABLE=/usr/bin/python3 -DBUILD_TESTING=OFF
 source install/setup.bash
 ```
 
-头文件安装到 `include/tego_sdk/`。应用的 `CMakeLists.txt` 链接导出的 target：
+头文件安装到 `include/uma_sdk/`。应用的 `CMakeLists.txt` 链接导出的 target：
 
 ```cmake
-find_package(tego_sdk CONFIG REQUIRED)
+find_package(uma_sdk CONFIG REQUIRED)
 add_executable(read_handle main.cpp)
-target_link_libraries(read_handle PRIVATE tego_sdk::tego_sdk)
+target_link_libraries(read_handle PRIVATE uma_sdk::uma_sdk)
 ```
 
 最小 `main.cpp`：
 
 ```cpp
-#include <tego_sdk/base.hpp>
+#include <uma_sdk/base.hpp>
 
 int main() {
-    tegocore::TegoBase device;
+    umacore::UmaBase device;
     device.Connect("can0");
     if (!device.IsConnected()) {
         return 1;
     }
-    const tegocore::TegoState state = device.GetTegoState();
+    const umacore::UmaState state = device.GetUmaState();
     (void)state;
     device.Disconnect();
     return 0;
 }
 ```
 
-`IsConnected()` 表示本地 CAN 已连接，不代表设备数据就绪。`GetTegoState()` 返回
+`IsConnected()` 表示本地 CAN 已连接，不代表设备数据就绪。`GetUmaState()` 返回
 最近的状态快照，刚连接时字段可能仍为初始值。使用传感器读数前，检查对应的
 接收计数，例如 `mt_sensor_get`。
 
@@ -273,19 +273,19 @@ int main() {
 在已激活的 Conda 环境或 venv 中安装。这是纯 Python 实现，无需先编译 C++ SDK。
 
 ```bash
-cd /path/to/tego_sdk/python
+cd /path/to/UMA_SDK/python
 python -m pip install -e .
-python -c "import can, tego_sdk; print('Python SDK OK')"
+python -c "import can, uma_sdk; print('Python SDK OK')"
 ```
 
 ```python
 import time
-from tego_sdk import TegoBase
+from uma_sdk import UmaBase
 
-with TegoBase.open("can0") as device:
+with UmaBase.open("can0") as device:
     deadline = time.monotonic() + 1.0
     while time.monotonic() < deadline:
-        state = device.get_tego_state()
+        state = device.get_uma_state()
         if state.mt_sensor_get[0] > 0:
             print(state.mt_sensor_states[0].angle_deg)
             break
@@ -303,14 +303,14 @@ with TegoBase.open("can0") as device:
 | --- | --- | --- |
 | `Connect()` / `Disconnect()` | `connect()` / `disconnect()` | 打开/关闭 CAN 和后台线程 |
 | `IsConnected()` | `is_connected()` | 本地连接状态 |
-| `GetTegoState()` | `get_tego_state()` | 聚合编码器、手柄、IMU 和按键状态 |
+| `GetUmaState()` | `get_uma_state()` | 聚合编码器、手柄、IMU 和按键状态 |
 | `SetResetCommand()` | `set_reset_command()` | 请求编码器复位/校准 |
 | `SetHandleMotorCommand()` | `set_handle_motor_command()` | 手柄电机控制 |
 | `SetHandleLightCommand()` | `set_handle_light_command()` | 指示灯控制 |
 | `SetChangeEncoderIdCommand()` | `set_change_encoder_id_command()` | 修改编码器 ID |
 | `SetEncoder*Command()` | `set_encoder_*_command()` | 编码器 bitrate、模式、回传周期和零位 |
 
-类型和命令字段见 [`types.hpp`](c++/include/tego_sdk/types.hpp)、
+类型和命令字段见 [`types.hpp`](c++/include/uma_sdk/types.hpp)、
 [`model/state.py`](python/model/state.py) 和
 [`model/commands.py`](python/model/commands.py)。命令值按硬件配置填写，下发后通过
 反馈确认是否完成。
@@ -323,7 +323,7 @@ with TegoBase.open("can0") as device:
 <details>
 <summary><strong>与 ROS 2 的关系</strong></summary>
 
-本仓库不提供 ROS node。`tego_control` 中的 `tego_ros` package 负责读取 SDK、发布
+本仓库不提供 ROS node。`UMA_Control` 中的 `uma_ros` package 负责读取 SDK、发布
 ROS 2 topic/service，并转发遥操命令。应用只使用 ROS 接口时，不需要直接调用这里的
 SDK API。Demo launch 用 `backend:=cpp` 或 `backend:=python` 选择 bridge；
 Python bridge 的 SDK 应安装在运行 bridge 的同一环境中，C++ bridge 则链接 C++ 库。

@@ -1,3 +1,3 @@
-from .tego_base import TegoBase
+from .uma_base import UmaBase
 
-__all__ = ["TegoBase"]
+__all__ = ["UmaBase"]

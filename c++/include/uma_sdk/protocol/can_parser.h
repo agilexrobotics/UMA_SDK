@@ -8,7 +8,7 @@ extern "C" {
 #include <stdint.h>
 #include <stdbool.h>
 
-#include "tego_sdk/protocol/protocol.h"
+#include "uma_sdk/protocol/protocol.h"
 
 #ifdef __linux__
 #include <linux/can.h>

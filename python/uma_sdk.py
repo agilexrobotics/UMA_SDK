@@ -1,6 +1,6 @@
 """Public facade for the flat Python SDK layout."""
 
-from core import TegoBase
+from core import UmaBase
 from model import (
     BaudRate,
     EncoderMode,
@@ -10,24 +10,24 @@ from model import (
     MotorMode,
     MtResetCmd,
     ResetMode,
-    TegoControlCmd,
-    TegoState,
-    update_tego_state,
+    UmaControlCmd,
+    UmaState,
+    update_uma_state,
 )
 from protocol.messages import MtStatusMsgType, StatusMessage
 from version import __version__
 
 __all__ = [
-    "TegoBase",
-    "TegoState",
-    "update_tego_state",
+    "UmaBase",
+    "UmaState",
+    "update_uma_state",
     "MtResetCmd",
     "ResetMode",
     "HandleMotorControlCmd",
     "MotorMode",
     "HandleLightControlCmd",
     "LightColorId",
-    "TegoControlCmd",
+    "UmaControlCmd",
     "BaudRate",
     "EncoderMode",
     "MtStatusMsgType",

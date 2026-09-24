@@ -1,4 +1,4 @@
-#include "tego_sdk/base.hpp"
+#include "uma_sdk/base.hpp"
 
 #include <string>
 #include <cstring>
@@ -73,9 +73,9 @@ struct StopWatch
 };
 } // namespace
 
-namespace tegocore
+namespace umacore
 {
-TegoBase::~TegoBase()
+UmaBase::~UmaBase()
 {
     running_.store(false);
     if (cmd_thread_.joinable())
@@ -84,7 +84,7 @@ TegoBase::~TegoBase()
         can_if_->close();
 }
 
-void TegoBase::Connect(std::string dev_name, int32_t baud_rate)
+void UmaBase::Connect(std::string dev_name, int32_t baud_rate)
 {
     (void)baud_rate;
     ConfigureCANBus(dev_name);
@@ -92,7 +92,7 @@ void TegoBase::Connect(std::string dev_name, int32_t baud_rate)
         StartCmdThread();
 }
 
-void TegoBase::Disconnect()
+void UmaBase::Disconnect()
 {
     running_.store(false);
     if (cmd_thread_.joinable())
@@ -103,7 +103,7 @@ void TegoBase::Disconnect()
     can_connected_.store(false);
 }
 
-void TegoBase::ConfigureCANBus(const std::string &can_if_name)
+void UmaBase::ConfigureCANBus(const std::string &can_if_name)
 {
     can_if_ = std::make_shared<ASyncCAN>(can_if_name);
 
@@ -111,20 +111,20 @@ void TegoBase::ConfigureCANBus(const std::string &can_if_name)
     if (!can_connected_.load())
         return;
 
-    can_if_->set_receive_callback(std::bind(&TegoBase::ParseCANFrame, this, std::placeholders::_1));
+    can_if_->set_receive_callback(std::bind(&UmaBase::ParseCANFrame, this, std::placeholders::_1));
 }
 
 
-void TegoBase::StartCmdThread()
+void UmaBase::StartCmdThread()
 {
     if (cmd_thread_started_.load())
         return;
     running_.store(true);
-    cmd_thread_ = std::thread(std::bind(&TegoBase::ControlLoop, this, cmd_thread_period_ms_));
+    cmd_thread_ = std::thread(std::bind(&UmaBase::ControlLoop, this, cmd_thread_period_ms_));
     cmd_thread_started_.store(true);
 }
 
-void TegoBase::SendResetCmd(uint8_t count)
+void UmaBase::SendResetCmd(uint8_t count)
 {
     ResetControlMessage r_msg;
     reset_cmd_mutex_.lock();
@@ -147,7 +147,7 @@ void TegoBase::SendResetCmd(uint8_t count)
     }
 }
 
-void TegoBase::SendHandleMotorCmd(uint8_t count)
+void UmaBase::SendHandleMotorCmd(uint8_t count)
 {
     HandleMotorControlMessage handle_motor_msg;
     handle_motor_control_mutex_.lock();
@@ -170,7 +170,7 @@ void TegoBase::SendHandleMotorCmd(uint8_t count)
     }
 }
 
-void TegoBase::SendHandleLightCmd(uint8_t count)
+void UmaBase::SendHandleLightCmd(uint8_t count)
 {
     HandleLightControlMessage handle_light_msg;
     handle_light_control_mutex_.lock();
@@ -193,7 +193,7 @@ void TegoBase::SendHandleLightCmd(uint8_t count)
     }
 }
 
-void TegoBase::ControlLoop(int32_t period_ms)
+void UmaBase::ControlLoop(int32_t period_ms)
 {
     StopWatch ctrl_sw;
     uint8_t reset_cmd_count = 0;
@@ -217,34 +217,34 @@ void TegoBase::ControlLoop(int32_t period_ms)
     }
 }
 
-TegoState TegoBase::GetTegoState()
+UmaState UmaBase::GetUmaState()
 {
-    std::lock_guard<std::mutex> guard(tego_state_mutex_);
-    return tego_state_;
+    std::lock_guard<std::mutex> guard(uma_state_mutex_);
+    return uma_state_;
 }
 
-void TegoBase::SetResetCommand(MtResetCmd cmd)
+void UmaBase::SetResetCommand(MtResetCmd cmd)
 {
     std::lock_guard<std::mutex> guard(reset_cmd_mutex_);
     current_reset_cmd_ = cmd;
     reset_ctrl_requested_ = true;
 }
 
-void TegoBase::SetHandleMotorCommand(HandleMotorControlCmd cmd)
+void UmaBase::SetHandleMotorCommand(HandleMotorControlCmd cmd)
 {
     std::lock_guard<std::mutex> guard(handle_motor_control_mutex_);
     current_handle_motor_ctrl_cmd_ =   cmd;
     handle_motor_ctrl_requested_ = true;
 }
 
-void TegoBase::SetHandleLightCommand(HandleLightControlCmd cmd)
+void UmaBase::SetHandleLightCommand(HandleLightControlCmd cmd)
 {
     std::lock_guard<std::mutex> guard(handle_light_control_mutex_);
     current_handle_light_ctrl_cmd_ = cmd;
     handle_light_ctrl_requested_ = true;
 }
 
-void TegoBase::ParseCANFrame(can_frame *rx_frame)
+void UmaBase::ParseCANFrame(can_frame *rx_frame)
 {
     MtStatusMessage status_msg{};
     if (!DecodeStatusMsgFromCAN(rx_frame, &status_msg))
@@ -252,19 +252,19 @@ void TegoBase::ParseCANFrame(can_frame *rx_frame)
     NewStatusMsgReceivedCallback(status_msg);
 }
 
-void TegoBase::NewStatusMsgReceivedCallback(const MtStatusMessage &msg)
+void UmaBase::NewStatusMsgReceivedCallback(const MtStatusMessage &msg)
 {
     // std::cout << "new status msg received" << std::endl;
-    std::lock_guard<std::mutex> guard(tego_state_mutex_);
-    UpdateTegoState(msg, tego_state_);
+    std::lock_guard<std::mutex> guard(uma_state_mutex_);
+    UpdateUmaState(msg, uma_state_);
 }
 
-void TegoBase::addCount(int &count, int loop_len)
+void UmaBase::addCount(int &count, int loop_len)
 {
     count = (count+1) % loop_len;
 }
 
-void TegoBase::UpdateTegoState(const MtStatusMessage &status_msg, TegoState &state)
+void UmaBase::UpdateUmaState(const MtStatusMessage &status_msg, UmaState &state)
 {
     switch (status_msg.msg_type)
     {
@@ -399,4 +399,4 @@ void TegoBase::UpdateTegoState(const MtStatusMessage &status_msg, TegoState &sta
         break;
     }
 }
-} // namespace tegocore
+} // namespace umacore

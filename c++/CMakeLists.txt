@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.5)
 
-project(tego_sdk
+project(uma_sdk
   VERSION 0.1.0
   LANGUAGES C CXX
 )
@@ -10,11 +10,11 @@ include(CMakePackageConfigHelpers)
 
 find_package(Threads REQUIRED)
 
-set(TEGO_SDK_CMAKE_INSTALL_DIR
+set(UMA_SDK_CMAKE_INSTALL_DIR
   "${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}"
 )
 
-set(TEGO_SDK_SOURCES
+set(UMA_SDK_SOURCES
   src/base.cpp
   src/protocol/can_parser.c
   src/async_io/async_can.cpp
@@ -22,7 +22,7 @@ set(TEGO_SDK_SOURCES
   src/async_io/asyncio_utils.cpp
 )
 
-add_library(${PROJECT_NAME} STATIC ${TEGO_SDK_SOURCES})
+add_library(${PROJECT_NAME} STATIC ${UMA_SDK_SOURCES})
 add_library(${PROJECT_NAME}::${PROJECT_NAME} ALIAS ${PROJECT_NAME})
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
@@ -76,13 +76,13 @@ install(FILES asio/asio.hpp
 install(EXPORT ${PROJECT_NAME}Targets
   FILE ${PROJECT_NAME}Targets.cmake
   NAMESPACE ${PROJECT_NAME}::
-  DESTINATION ${TEGO_SDK_CMAKE_INSTALL_DIR}
+  DESTINATION ${UMA_SDK_CMAKE_INSTALL_DIR}
 )
 
 configure_package_config_file(
   cmake/${PROJECT_NAME}Config.cmake.in
   ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}Config.cmake
-  INSTALL_DESTINATION ${TEGO_SDK_CMAKE_INSTALL_DIR}
+  INSTALL_DESTINATION ${UMA_SDK_CMAKE_INSTALL_DIR}
 )
 
 write_basic_package_version_file(
@@ -94,5 +94,5 @@ write_basic_package_version_file(
 install(FILES
   ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}Config.cmake
   ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}ConfigVersion.cmake
-  DESTINATION ${TEGO_SDK_CMAKE_INSTALL_DIR}
+  DESTINATION ${UMA_SDK_CMAKE_INSTALL_DIR}
 )

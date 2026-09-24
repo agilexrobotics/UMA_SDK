@@ -3,7 +3,7 @@
 #define _GNU_SOURCE
 #endif
 
-#include "tego_sdk/async_io/async_can.hpp"
+#include "uma_sdk/async_io/async_can.hpp"
 
 #include <net/if.h>
 #include <poll.h>
@@ -16,7 +16,7 @@
 
 #include "asyncio_utils.hpp"
 
-using namespace tegocore;
+using namespace umacore;
 
 using asio::buffer;
 using asio::io_service;
@@ -186,7 +186,7 @@ void ASyncCAN::default_receive_callback(can_frame *rx_frame)
 
 void ASyncCAN::do_read()
 {
-    // ASyncCAN is owned by TegoBase, which joins this IO thread before
+    // ASyncCAN is owned by UmaBase, which joins this IO thread before
     // releasing the object. Capturing `this` also avoids calling
     // shared_from_this() from the constructor-started thread.
     asio::async_read(
