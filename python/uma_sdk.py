@@ -6,6 +6,8 @@ from model import (
     EncoderMode,
     HandleLightControlCmd,
     HandleMotorControlCmd,
+    HandlePose,
+    HandlePoseConfig,
     LightColorId,
     MotorMode,
     MtResetCmd,
@@ -20,6 +22,8 @@ from version import __version__
 __all__ = [
     "UmaBase",
     "UmaState",
+    "HandlePose",
+    "HandlePoseConfig",
     "update_uma_state",
     "MtResetCmd",
     "ResetMode",

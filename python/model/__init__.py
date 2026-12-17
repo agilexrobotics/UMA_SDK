@@ -9,11 +9,14 @@ from .commands import (
     ResetMode,
     UmaControlCmd,
 )
+from .handle_pose import HandlePose, HandlePoseConfig
 from .state import UmaState
 from .update import update_uma_state
 
 __all__ = [
     "UmaState",
+    "HandlePose",
+    "HandlePoseConfig",
     "update_uma_state",
     "MtResetCmd",
     "ResetMode",

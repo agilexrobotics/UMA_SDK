@@ -15,6 +15,7 @@ from model.commands import (
     HandleMotorControlCmd,
     MtResetCmd,
 )
+from model.handle_pose import HandlePose, HandlePoseConfig
 from model.state import UmaState
 from model.update import update_uma_state
 from protocol.codec import (
@@ -23,6 +24,8 @@ from protocol.codec import (
     encode_reset_control,
 )
 from protocol.parser import decode_status_from_can
+
+from .handle_pose_tracker import HandlePoseTracker
 
 
 class UmaBase:
@@ -37,6 +40,7 @@ class UmaBase:
 
         self._uma_state = UmaState()
         self._state_lock = threading.Lock()
+        self._pose_tracker = HandlePoseTracker()
 
         self._reset_cmd_mutex = threading.Lock()
         self._handle_motor_mutex = threading.Lock()
@@ -70,7 +74,9 @@ class UmaBase:
         notifier: Optional[can.Notifier] = None
         try:
             bus = can.Bus(channel=channel, interface=interface, **kwargs)
-            notifier = can.Notifier(bus, [self._on_can_message], timeout=None)
+            self.reset_handle_pose_reference()
+            # Use a bounded receive wait so the old listener can stop before reconnecting.
+            notifier = can.Notifier(bus, [self._on_can_message], timeout=0.1)
             self._bus = bus
             self._notifier = notifier
             self._can_connected = True
@@ -99,6 +105,7 @@ class UmaBase:
             self._bus.shutdown()
             self._bus = None
         self._can_connected = False
+        self.reset_handle_pose_reference()
         self._stop.clear()
 
     def set_cmd_thread_period_ms(self, period_ms: int) -> None:
@@ -148,6 +155,21 @@ class UmaBase:
         with self._state_lock:
             return copy.deepcopy(self._uma_state)
 
+    def get_handle_pose(self) -> Optional[HandlePose]:
+        """Return the unscaled model pose, or None until the required data arrive."""
+        with self._state_lock:
+            return self._pose_tracker.get_pose() if self._can_connected else None
+
+    def set_handle_pose_config(self, config: HandlePoseConfig) -> None:
+        """Set the geometry and wait for a new software reference from live data."""
+        with self._state_lock:
+            self._pose_tracker.set_config(config)
+
+    def reset_handle_pose_reference(self) -> None:
+        """Retake the software reference from new frames, without sending a command."""
+        with self._state_lock:
+            self._pose_tracker.reset_reference()
+
     def send_raw(self, arbitration_id: int, data: bytes, *, is_extended_id: bool = False) -> None:
         """Send a single CAN frame (for encoder commands or experiments)."""
         if not self._can_connected or self._bus is None:
@@ -186,6 +208,15 @@ class UmaBase:
             return
         with self._state_lock:
             update_uma_state(status, self._uma_state)
+            if status.mt_sensor is not None:
+                sensor_id = status.mt_sensor.sensor_id
+                if 1 <= sensor_id <= 3:
+                    self._pose_tracker.update_encoder(
+                        sensor_id, self._uma_state.mt_sensor_states[sensor_id].angle_rad
+                    )
+            elif status.imu_orientation is not None:
+                imu = self._uma_state.imu_orientation_state
+                self._pose_tracker.update_imu((imu.w, imu.x, imu.y, imu.z))
 
     def _control_loop(self) -> None:
         while not self._stop.is_set():

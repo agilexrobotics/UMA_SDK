@@ -1,4 +1,5 @@
 #include "uma_sdk/base.hpp"
+#include "handle_pose_tracker.hpp"
 
 #include <string>
 #include <cstring>
@@ -75,18 +76,18 @@ struct StopWatch
 
 namespace umacore
 {
+UmaBase::UmaBase() : pose_tracker_(new detail::HandlePoseTracker) {}
+
 UmaBase::~UmaBase()
 {
-    running_.store(false);
-    if (cmd_thread_.joinable())
-        cmd_thread_.join();
-    if (can_if_)
-        can_if_->close();
+    Disconnect();
 }
 
 void UmaBase::Connect(std::string dev_name, int32_t baud_rate)
 {
     (void)baud_rate;
+    if (can_connected_.load())
+        Disconnect();
     ConfigureCANBus(dev_name);
     if (can_connected_.load())
         StartCmdThread();
@@ -94,18 +95,19 @@ void UmaBase::Connect(std::string dev_name, int32_t baud_rate)
 
 void UmaBase::Disconnect()
 {
+    can_connected_.store(false);
     running_.store(false);
     if (cmd_thread_.joinable())
         cmd_thread_.join();
     cmd_thread_started_.store(false);
-    if (can_if_)
-        can_if_->close();
-    can_connected_.store(false);
+    can_if_.reset();
+    ResetHandlePoseReference();
 }
 
 void UmaBase::ConfigureCANBus(const std::string &can_if_name)
 {
     can_if_ = std::make_shared<ASyncCAN>(can_if_name);
+    ResetHandlePoseReference();
 
     can_connected_.store(can_if_->is_open());
     if (!can_connected_.load())
@@ -223,6 +225,24 @@ UmaState UmaBase::GetUmaState()
     return uma_state_;
 }
 
+bool UmaBase::GetHandlePose(HandlePose& pose)
+{
+    std::lock_guard<std::mutex> guard(uma_state_mutex_);
+    return can_connected_.load() && pose_tracker_->GetPose(pose);
+}
+
+void UmaBase::SetHandlePoseConfig(const HandlePoseConfig& config)
+{
+    std::lock_guard<std::mutex> guard(uma_state_mutex_);
+    pose_tracker_->SetConfig(config);
+}
+
+void UmaBase::ResetHandlePoseReference()
+{
+    std::lock_guard<std::mutex> guard(uma_state_mutex_);
+    pose_tracker_->ResetReference();
+}
+
 void UmaBase::SetResetCommand(MtResetCmd cmd)
 {
     std::lock_guard<std::mutex> guard(reset_cmd_mutex_);
@@ -257,6 +277,17 @@ void UmaBase::NewStatusMsgReceivedCallback(const MtStatusMessage &msg)
     // std::cout << "new status msg received" << std::endl;
     std::lock_guard<std::mutex> guard(uma_state_mutex_);
     UpdateUmaState(msg, uma_state_);
+    if (msg.msg_type == MtSensorStatusMsg)
+    {
+        const auto id = msg.mt_sensor_status_msg.sensor_id;
+        if (id >= 1 && id <= 3)
+            pose_tracker_->UpdateEncoder(id, uma_state_.mt_sensor_states[id].angle_rad);
+    }
+    else if (msg.msg_type == ImuOrientationMsg)
+    {
+        const auto& imu = uma_state_.imu_orientation_state;
+        pose_tracker_->UpdateImu({{imu.w, imu.x, imu.y, imu.z}});
+    }
 }
 
 void UmaBase::addCount(int &count, int loop_len)

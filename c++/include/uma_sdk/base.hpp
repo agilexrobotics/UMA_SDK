@@ -15,14 +15,17 @@
 #include "uma_sdk/protocol/can_parser.h"
 
 
+#include "uma_sdk/handle_pose.hpp"
 #include "uma_sdk/types.hpp"
 
 namespace umacore
 {
+namespace detail { class HandlePoseTracker; }
+
 class UmaBase
 {
 public:
-    UmaBase() = default;
+    UmaBase();
     ~UmaBase();
 
     // do not allow copy
@@ -58,6 +61,13 @@ public:
     // get uma sensor state
     UmaState GetUmaState();
 
+    // Returns false and leaves pose unchanged until all required data are valid.
+    bool GetHandlePose(HandlePose& pose);
+    // Changes the model and waits for a new software reference from live data.
+    void SetHandlePoseConfig(const HandlePoseConfig& config);
+    // Retakes the software reference; does not send a device reset command.
+    void ResetHandlePoseReference();
+
     bool IsConnected() const { return can_connected_.load(); }
 
 private:
@@ -76,6 +86,7 @@ private:
     std::mutex handle_light_control_mutex_;
 
     UmaState uma_state_;
+    std::unique_ptr<detail::HandlePoseTracker> pose_tracker_;
     MtResetCmd current_reset_cmd_;
     HandleMotorControlCmd current_handle_motor_ctrl_cmd_;
     HandleLightControlCmd current_handle_light_ctrl_cmd_;

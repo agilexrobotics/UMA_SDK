@@ -16,6 +16,7 @@ set(UMA_SDK_CMAKE_INSTALL_DIR
 
 set(UMA_SDK_SOURCES
   src/base.cpp
+  src/handle_pose_tracker.cpp
   src/protocol/can_parser.c
   src/async_io/async_can.cpp
   src/async_io/async_serial.cpp
@@ -52,6 +53,14 @@ target_include_directories(${PROJECT_NAME}
   PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(uma_sdk_handle_pose_test tests/handle_pose_test.cpp)
+  target_include_directories(uma_sdk_handle_pose_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+  target_link_libraries(uma_sdk_handle_pose_test PRIVATE uma_sdk::uma_sdk)
+  add_test(NAME uma_sdk_handle_pose COMMAND uma_sdk_handle_pose_test)
+endif()
 
 install(TARGETS ${PROJECT_NAME}
   EXPORT ${PROJECT_NAME}Targets

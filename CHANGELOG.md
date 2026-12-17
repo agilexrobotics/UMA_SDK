@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- C++ 和 Python SDK 支持直接获取手柄末端位姿：用编码器和 IMU 计算，无需 ROS 2；支持配置连杆模型与重置软件参考。
+
 ### Changed
 
 - 项目更名为 UMA_SDK，更新仓库链接、安装路径和 UMA_Control 集成说明。
