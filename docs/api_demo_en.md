@@ -12,7 +12,7 @@
   - [Read the Joystick and Trigger](#read-the-joystick-and-trigger)
   - [Read IMU Orientation](#read-imu-orientation)
   - [Read the Handle Tip Pose](#read-the-handle-tip-pose)
-  - [Read Button Events](#read-button-events)
+  - [Read Side Button Events](#read-side-button-events)
 - [Control the Indicator Light](#control-the-indicator-light)
 - [Reset Encoders](#reset-encoders)
 - [Build and Run](#build-and-run)
@@ -307,9 +307,20 @@ with UmaBase.open("can0") as device:
         raise SystemExit("No handle pose; check encoder and IMU data")
 ```
 
-### Read Button Events
+### Read Side Button Events
 
-**Example:** Press a handle button within about five seconds of starting the example. When an event arrives, print the button ID (`key_id`) and action type (`click_type`). `key_event_state` is a snapshot of the most recent event, not an event queue.
+**Example:** You can trigger multiple events using the side buttons on the handle. Each time the example detects a new event, it prints the button ID (`key_id`) and action type (`click_type`) and restarts the five-second idle timer. It exits after five seconds without a new event and reports `No key event` if none was received. `key_event_state` is a snapshot, not a queue: if several events arrive between reads, only the latest is available.
+
+| Button | Action | `key_id` | `click_type` |
+| --- | --- | --- | --- |
+| Left-side button | Short press | `1` | `1` |
+| Left-side button | Quick double-click | `1` | `2` |
+| Left-side button | Long press | `1` | `3` |
+| Left-side button | Release after a long press | `1` | `4` |
+| Right-side button | Short press | `2` | `1` |
+| Right-side button | Quick double-click | `2` | `2` |
+| Right-side button | Long press | `2` | `3` |
+| Right-side button | Release after a long press | `2` | `4` |
 
 **C++:**
 
@@ -328,20 +339,30 @@ int main() {
         return 1;
     }
 
-    std::cout << "Press a handle button...\n";
-    for (int i = 0; i < 500; ++i) {
+    const auto idle_timeout = std::chrono::seconds(5);
+    int last_event_count = device.GetUmaState().key_event_get;
+    bool received_event = false;
+
+    std::cout << "Press a handle button..." << std::endl;
+    auto deadline = std::chrono::steady_clock::now() + idle_timeout;
+    while (std::chrono::steady_clock::now() < deadline) {
         const auto state = device.GetUmaState();
-        if (state.key_event_get != 0) {
+        if (state.key_event_get != last_event_count) {
+            last_event_count = state.key_event_get;
+            received_event = true;
+            deadline = std::chrono::steady_clock::now() + idle_timeout;
             const auto& event = state.key_event_state;
             std::cout << "key=" << static_cast<int>(event.key_id)
-                      << " click=" << static_cast<int>(event.click_type) << '\n';
-            return 0;
+                      << " click=" << static_cast<int>(event.click_type) << std::endl;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
 
-    std::cerr << "No key event\n";
-    return 2;
+    if (!received_event) {
+        std::cerr << "No key event\n";
+        return 2;
+    }
+    return 0;
 }
 ```
 
@@ -352,15 +373,23 @@ import time
 from uma_sdk import UmaBase
 
 with UmaBase.open("can0") as device:
+    idle_timeout = 5.0
+    last_event_count = device.get_uma_state().key_event_get
+    received_event = False
+
     print("Press a handle button...", flush=True)
-    for _ in range(500):
+    deadline = time.monotonic() + idle_timeout
+    while time.monotonic() < deadline:
         state = device.get_uma_state()
-        if state.key_event_get:
+        if state.key_event_get != last_event_count:
+            last_event_count = state.key_event_get
+            received_event = True
+            deadline = time.monotonic() + idle_timeout
             event = state.key_event_state
-            print(f"key={event.key_id} click={event.click_type}")
-            break
+            print(f"key={event.key_id} click={event.click_type}", flush=True)
         time.sleep(0.01)
-    else:
+
+    if not received_event:
         raise SystemExit("No key event")
 ```
 

@@ -307,9 +307,19 @@ with UmaBase.open("can0") as device:
         raise SystemExit("No handle pose; check encoder and IMU data")
 ```
 
-### 读取按键事件
+### 读取侧边按键事件
+**使用示例：** 运行后可连续操作示教器侧边按键。每次检测到新事件，打印按键编号 `key_id` 和动作类型 `click_type`，并重新开始计时。连续 5 秒没有新事件就退出；如果始终没收到事件，则提示 `No key event`。`key_event_state` 是最新事件的快照，不是事件队列；两次读取之间若发生多个事件，只能读到最后一个。
 
-**使用示例：** 运行后在约 5 秒内操作示教器按键。收到事件后打印按键编号 `key_id` 和动作类型 `click_type`。`key_event_state` 是最新事件的快照，不是事件队列。
+| 按键 | 动作 | `key_id` | `click_type` |
+| --- | --- | --- | --- |
+| 左侧键 | 短按 | `1` | `1` |
+| 左侧键 | 快速双击 | `1` | `2` |
+| 左侧键 | 长按 | `1` | `3` |
+| 左侧键 | 长按松开 | `1` | `4` |
+| 右侧键 | 短按 | `2` | `1` |
+| 右侧键 | 快速双击 | `2` | `2` |
+| 右侧键 | 长按 | `2` | `3` |
+| 右侧键 | 长按松开 | `2` | `4` |
 
 **C++：**
 
@@ -328,20 +338,30 @@ int main() {
         return 1;
     }
 
-    std::cout << "Press a handle button...\n";
-    for (int i = 0; i < 500; ++i) {
+    const auto idle_timeout = std::chrono::seconds(5);
+    int last_event_count = device.GetUmaState().key_event_get;
+    bool received_event = false;
+
+    std::cout << "Press a handle button..." << std::endl;
+    auto deadline = std::chrono::steady_clock::now() + idle_timeout;
+    while (std::chrono::steady_clock::now() < deadline) {
         const auto state = device.GetUmaState();
-        if (state.key_event_get != 0) {
+        if (state.key_event_get != last_event_count) {
+            last_event_count = state.key_event_get;
+            received_event = true;
+            deadline = std::chrono::steady_clock::now() + idle_timeout;
             const auto& event = state.key_event_state;
             std::cout << "key=" << static_cast<int>(event.key_id)
-                      << " click=" << static_cast<int>(event.click_type) << '\n';
-            return 0;
+                      << " click=" << static_cast<int>(event.click_type) << std::endl;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
 
-    std::cerr << "No key event\n";
-    return 2;
+    if (!received_event) {
+        std::cerr << "No key event\n";
+        return 2;
+    }
+    return 0;
 }
 ```
 
@@ -352,15 +372,23 @@ import time
 from uma_sdk import UmaBase
 
 with UmaBase.open("can0") as device:
+    idle_timeout = 5.0
+    last_event_count = device.get_uma_state().key_event_get
+    received_event = False
+
     print("Press a handle button...", flush=True)
-    for _ in range(500):
+    deadline = time.monotonic() + idle_timeout
+    while time.monotonic() < deadline:
         state = device.get_uma_state()
-        if state.key_event_get:
+        if state.key_event_get != last_event_count:
+            last_event_count = state.key_event_get
+            received_event = True
+            deadline = time.monotonic() + idle_timeout
             event = state.key_event_state
-            print(f"key={event.key_id} click={event.click_type}")
-            break
+            print(f"key={event.key_id} click={event.click_type}", flush=True)
         time.sleep(0.01)
-    else:
+
+    if not received_event:
         raise SystemExit("No key event")
 ```
 
